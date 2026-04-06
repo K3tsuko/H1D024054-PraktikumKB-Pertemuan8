@@ -1,0 +1,268 @@
+============================================================
+         LAPORAN PENJELASAN KODE - PERTEMUAN 3
+         Praktikum Kecerdasan Buatan
+============================================================
+
+Nama File  : Studi1.py
+Topik      : Sistem Fuzzy Logic untuk Prediksi Stok Makanan
+Metode     : Mamdani (menggunakan library scikit-fuzzy)
+Tanggal    : 6 April 2026
+
+------------------------------------------------------------
+DESKRIPSI UMUM
+------------------------------------------------------------
+
+Program Studi1.py merupakan implementasi sistem logika fuzzy (Fuzzy Logic)
+menggunakan metode Mamdani untuk menentukan jumlah stok makanan yang harus
+disediakan berdasarkan beberapa variabel input. Program ini menggunakan
+library NumPy dan scikit-fuzzy (skfuzzy) untuk melakukan proses fuzzifikasi,
+evaluasi aturan (rule evaluation), dan defuzzifikasi.
+
+------------------------------------------------------------
+LIBRARY YANG DIGUNAKAN
+------------------------------------------------------------
+
+1. numpy (np)
+   - Library untuk komputasi numerik.
+   - Digunakan untuk membuat array bilangan (universe of discourse)
+     dengan fungsi np.arange().
+
+2. skfuzzy (fuzz)
+   - Library scikit-fuzzy, khusus untuk implementasi logika fuzzy di Python.
+   - Digunakan untuk membuat fungsi keanggotaan (membership function)
+     seperti segitiga (trimf) dan trapesium (trapmf).
+
+3. skfuzzy.control (ctrl)
+   - Modul dalam scikit-fuzzy untuk membangun sistem kontrol fuzzy.
+   - Menyediakan kelas: Antecedent (variabel input), Consequent
+     (variabel output), Rule, ControlSystem, dan ControlSystemSimulation.
+
+------------------------------------------------------------
+BAGIAN 1 - DEKLARASI VARIABEL (SEMESTA PEMBICARAAN)
+------------------------------------------------------------
+
+Kode:
+    barang    = ctrl.Antecedent(np.arange(0, 101, 1),     'barang_terjual')
+    permintaan= ctrl.Antecedent(np.arange(0, 301, 1),     'permintaan')
+    harga     = ctrl.Antecedent(np.arange(0, 100001, 1),  'harga_per_item')
+    profit    = ctrl.Antecedent(np.arange(0, 4000001, 1), 'profit')
+    stok      = ctrl.Consequent(np.arange(0, 1001, 1),    'stok_makanan')
+
+Penjelasan:
+- Terdapat 4 variabel input (Antecedent) dan 1 variabel output (Consequent).
+- np.arange(start, stop, step) digunakan untuk membuat semesta pembicaraan
+  (universe of discourse), yaitu rentang nilai yang mungkin untuk setiap variabel.
+
+  Variabel       | Rentang Nilai        | Keterangan
+  ---------------|----------------------|-----------------------------
+  barang_terjual | 0 - 100              | Jumlah barang terjual (unit)
+  permintaan     | 0 - 300              | Tingkat permintaan pasar
+  harga_per_item | 0 - 100.000          | Harga per item (rupiah)
+  profit         | 0 - 4.000.000        | Keuntungan yang diperoleh (rupiah)
+  stok_makanan   | 0 - 1.000 (OUTPUT)   | Jumlah stok yang harus disediakan
+
+------------------------------------------------------------
+BAGIAN 2 - FUZZIFIKASI (FUNGSI KEANGGOTAAN)
+------------------------------------------------------------
+
+Fuzzifikasi adalah proses mengubah nilai crisp (tegas) menjadi derajat
+keanggotaan (0 sampai 1) dalam himpunan fuzzy.
+
+--- Variabel: barang_terjual ---
+    barang['rendah'] = fuzz.trimf(barang.universe, [0, 0, 40])
+    barang['sedang'] = fuzz.trimf(barang.universe, [30, 50, 70])
+    barang['tinggi'] = fuzz.trapmf(barang.universe, [60, 100, 100])
+
+  * Himpunan 'rendah'  : Fungsi segitiga, puncak di 0, turun ke 40.
+  * Himpunan 'sedang'  : Fungsi segitiga, naik dari 30, puncak di 50, turun ke 70.
+  * Himpunan 'tinggi'  : Fungsi trapesium, naik dari 60, datar dari 100 ke 100
+                         (efektif menjadi segitiga/ramp ke kanan).
+
+--- Variabel: permintaan ---
+    permintaan['rendah'] = fuzz.trimf(permintaan.universe, [0, 0, 100])
+    permintaan['sedang'] = fuzz.trimf(permintaan.universe, [50, 150, 250])
+    permintaan['tinggi'] = fuzz.trapmf(permintaan.universe, [200, 300, 300])
+
+  * Himpunan 'rendah'  : Naik dari 0, turun menuju 100.
+  * Himpunan 'sedang'  : Naik dari 50, puncak di 150, turun ke 250.
+  * Himpunan 'tinggi'  : Trapesium yang naik dari 200, datar di 300.
+
+--- Variabel: harga_per_item ---
+    harga['murah']  = fuzz.trimf(harga.universe, [0, 0, 40000])
+    harga['sedang'] = fuzz.trimf(harga.universe, [30000, 50000, 80000])
+    harga['mahal']  = fuzz.trapmf(harga.universe, [60000, 100000, 100000])
+
+  * Himpunan 'murah'   : Segitiga, bernilai 1 di 0, turun ke 40.000.
+  * Himpunan 'sedang'  : Segitiga, naik dari 30.000, puncak di 50.000, turun ke 80.000.
+  * Himpunan 'mahal'   : Trapesium, naik dari 60.000, datar di 100.000.
+
+--- Variabel: profit ---
+    profit['rendah'] = fuzz.trimf(profit.universe, [0, 0, 1000000])
+    profit['sedang'] = fuzz.trimf(profit.universe, [1000000, 2000000, 2500000])
+    profit['tinggi'] = fuzz.trapmf(profit.universe, [1500000, 2500000, 2500000])
+
+  * Himpunan 'rendah'  : Segitiga, turun dari 0 ke 1.000.000.
+  * Himpunan 'sedang'  : Segitiga, naik dari 1jt, puncak di 2jt, turun ke 2.5jt.
+  * Himpunan 'tinggi'  : Trapesium, naik dari 1.5jt, datar dari 2.5jt.
+
+--- Variabel Output: stok_makanan ---
+    stok['sedang'] = fuzz.trimf(stok.universe, [100, 500, 900])
+    stok['banyak'] = fuzz.trapmf(stok.universe, [600, 1000, 1000])
+
+  * Himpunan 'sedang'  : Segitiga, naik dari 100, puncak di 500, turun ke 900.
+  * Himpunan 'banyak'  : Trapesium, naik dari 600, datar dari 1000.
+
+Catatan Fungsi Keanggotaan:
+  - fuzz.trimf(universe, [a, b, c])    : Fungsi segitiga dengan titik
+                                         terendah di a, puncak di b, titik
+                                         terendah kanan di c.
+  - fuzz.trapmf(universe, [a, b, c, d]): Fungsi trapesium. Namun dalam kode
+                                         ini dipanggil dengan 3 argumen
+                                         [a, b, c] yang menghasilkan ramp
+                                         (naik dari a ke b, lalu datar
+                                         sampai ujung).
+
+------------------------------------------------------------
+BAGIAN 3 - EVALUASI RULES (ATURAN FUZZY)
+------------------------------------------------------------
+
+Aturan fuzzy (fuzzy rules) mendefinisikan hubungan antara kondisi input
+dan output. Menggunakan logika IF-THEN.
+
+  Rule 1:
+    IF barang=tinggi AND permintaan=tinggi AND harga=murah AND profit=tinggi
+    THEN stok=banyak
+
+  Rule 2:
+    IF barang=tinggi AND permintaan=tinggi AND harga=murah AND profit=sedang
+    THEN stok=sedang
+
+  Rule 3:
+    IF barang=tinggi AND permintaan=sedang AND harga=murah AND profit=sedang
+    THEN stok=sedang
+
+  Rule 4:
+    IF barang=sedang AND permintaan=tinggi AND harga=murah AND profit=sedang
+    THEN stok=sedang
+
+  Rule 5:
+    IF barang=sedang AND permintaan=tinggi AND harga=murah AND profit=tinggi
+    THEN stok=banyak
+
+  Rule 6:
+    IF barang=rendah AND permintaan=rendah AND harga=sedang AND profit=sedang
+    THEN stok=sedang
+
+Dalam kode Python, operator AND direpresentasikan dengan simbol '&':
+    rule1 = ctrl.Rule(barang['tinggi'] & permintaan['tinggi'] & harga['murah'] & profit['tinggi'], stok['banyak'])
+
+Operator & pada fuzzy logic akan mengambil nilai minimum (min) dari
+derajat keanggotaan semua variabel yang terlibat (metode Mamdani).
+
+------------------------------------------------------------
+BAGIAN 4 - CONTROL SYSTEM & SIMULASI
+------------------------------------------------------------
+
+Kode:
+    stok_ctrl      = ctrl.ControlSystem([rule1, rule2, rule3, rule4, rule5, rule6])
+    simulasi_stok  = ctrl.ControlSystemSimulation(stok_ctrl)
+
+Penjelasan:
+- ctrl.ControlSystem() membuat sistem kontrol fuzzy dari kumpulan rule.
+- ctrl.ControlSystemSimulation() membuat objek simulasi dari sistem tersebut,
+  yang nantinya digunakan untuk menginput nilai dan menghitung output.
+
+--- Input Nilai ---
+    simulasi_stok.input['barang_terjual'] = 80
+    simulasi_stok.input['permintaan']     = 255
+    simulasi_stok.input['harga_per_item'] = 25000
+    simulasi_stok.input['profit']         = 3500000
+
+  Nilai input yang dimasukkan:
+  * barang_terjual = 80     (masuk ke himpunan 'tinggi')
+  * permintaan     = 255    (masuk ke himpunan 'tinggi')
+  * harga_per_item = 25.000 (masuk ke himpunan 'murah')
+  * profit         = 3.500.000 (masuk ke himpunan 'tinggi')
+
+--- Proses compute() ---
+    simulasi_stok.compute()
+
+  Fungsi compute() melakukan seluruh proses inferensi fuzzy secara otomatis:
+  1. Fuzzifikasi: Menghitung derajat keanggotaan setiap nilai input
+     terhadap himpunan fuzzy yang telah didefinisikan.
+  2. Evaluasi Rule: Setiap rule dievaluasi menggunakan nilai minimum (AND)
+     dari derajat keanggotaan variabel-variabel input yang terlibat.
+  3. Agregasi: Hasil dari semua rule yang aktif digabungkan (union/max)
+     menjadi satu fungsi keanggotaan output.
+  4. Defuzzifikasi: Konversi hasil agregasi (fuzzy) menjadi nilai crisp
+     tunggal menggunakan metode Centroid (default scikit-fuzzy / CoG).
+
+--- Output ---
+    print(f"Stok Makanan yang harus disediakan: {simulasi_stok.output['stok_makanan']:.2f} unit")
+
+  Mencetak hasil akhir (nilai crisp) dari variabel output 'stok_makanan'
+  dengan format 2 angka desimal.
+
+------------------------------------------------------------
+ALUR KESELURUHAN PROGRAM
+------------------------------------------------------------
+
+  [Input Crisp]
+       |
+       v
+  [Fuzzifikasi]
+  (Hitung derajat keanggotaan setiap input terhadap himpunan fuzzy)
+       |
+       v
+  [Evaluasi Rule (Inferensi Mamdani)]
+  (Setiap rule dievaluasi, output terpotong sesuai derajat minimum)
+       |
+       v
+  [Agregasi / Komposisi]
+  (Gabungkan semua output rule menjadi satu fungsi keanggotaan)
+       |
+       v
+  [Defuzzifikasi - Metode Centroid]
+  (Konversi ke nilai crisp tunggal)
+       |
+       v
+  [Output: Jumlah Stok Makanan]
+
+------------------------------------------------------------
+CONTOH HASIL EKSEKUSI
+------------------------------------------------------------
+
+  Input yang diberikan:
+    - barang_terjual = 80
+    - permintaan     = 255
+    - harga_per_item = 25.000
+    - profit         = 3.500.000
+
+  Dengan nilai-nilai tersebut, Rule 1 akan aktif (semua kondisi terpenuhi
+  dalam himpunan 'tinggi' atau 'murah' yang sesuai), sehingga output
+  diperkirakan menjurus ke himpunan 'banyak' (stok tinggi).
+
+  Output: Stok Makanan yang harus disediakan: [nilai hasil] unit
+
+------------------------------------------------------------
+KESIMPULAN
+------------------------------------------------------------
+
+Program Studi1.py mengimplementasikan Sistem Inferensi Fuzzy (FIS) metode
+Mamdani untuk menentukan rekomendasijumlah stok makanan dengan mempertimbangkan
+4 faktor: jumlah barang terjual, tingkat permintaan, harga per item, dan profit.
+
+Kelebihan pendekatan ini:
+  + Dapat menangani ketidakpastian dan keambiguan data masukan.
+  + Mudah diinterpretasi karena aturan ditulis dalam bahasa alami (IF-THEN).
+  + Fleksibel dalam mendefinisikan fungsi keanggotaan sesuai kasus.
+
+Kekurangan:
+  - Membutuhkan domain expert untuk menentukan aturan dan fungsi keanggotaan.
+  - Semakin banyak variabel, semakin kompleks kombinasi rule yang diperlukan.
+
+File Studi2.py pada folder ini masih kosong (belum berisi kode program).
+
+============================================================
+                      AKHIR LAPORAN
+============================================================
