@@ -14,22 +14,22 @@ stok = ctrl.Consequent(np.arange(0, 1001, 1), 'stok_makanan') # [0-1000]
 # 2. Fuzzifikasi (Menentukan Himpunan & Titik Koordinat)
 barang['rendah'] = fuzz.trimf(barang.universe, [0, 0, 40])
 barang['sedang'] = fuzz.trimf(barang.universe, [30, 50, 70])
-barang['tinggi'] = fuzz.trapmf(barang.universe, [60, 100, 100])
+barang['tinggi'] = fuzz.trapmf(barang.universe, [60, 100, 100, 100])
 
 permintaan['rendah'] = fuzz.trimf(permintaan.universe, [0, 0, 100])
 permintaan['sedang'] = fuzz.trimf(permintaan.universe, [50, 150, 250])
-permintaan['tinggi'] = fuzz.trapmf(permintaan.universe, [200, 300, 300])
+permintaan['tinggi'] = fuzz.trapmf(permintaan.universe, [200, 300, 300, 300])
 
 harga['murah'] = fuzz.trimf(harga.universe, [0, 0, 40000])
 harga['sedang'] = fuzz.trimf(harga.universe, [30000, 50000, 80000])
-harga['mahal'] = fuzz.trapmf(harga.universe, [60000, 100000, 100000])
+harga['mahal'] = fuzz.trapmf(harga.universe, [60000, 100000, 100000, 100000])
 
 profit['rendah'] = fuzz.trimf(profit.universe, [0, 0, 1000000])
 profit['sedang'] = fuzz.trimf(profit.universe, [1000000, 2000000, 2500000])
-profit['tinggi'] = fuzz.trapmf(profit.universe, [1500000, 2500000, 2500000])
+profit['tinggi'] = fuzz.trapmf(profit.universe, [1500000, 2500000, 4000000, 4000000])
 
 stok['sedang'] = fuzz.trimf(stok.universe, [100, 500, 900])
-stok['banyak'] = fuzz.trapmf(stok.universe, [600, 1000, 1000])
+stok['banyak'] = fuzz.trapmf(stok.universe, [600, 1000, 1000, 1000])
 
 # 3. Evaluasi Rules (Berdasarkan PDF)
 rule1 = ctrl.Rule(barang['tinggi'] & permintaan['tinggi'] & harga['murah'] & profit['tinggi'], stok['banyak'])
